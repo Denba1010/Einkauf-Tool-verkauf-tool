@@ -40,3 +40,13 @@ describe('db', () => {
     expect(s.lastBackup).toBeNull()
   })
 })
+
+describe('Review: Bearbeiten löscht entfernte Artikel im selben Schritt', () => {
+  it('entfernt Artikel samt Fotos beim Speichern', async () => {
+    const withPhoto = { ...mkItem('i2'), imageIds: ['ph'] }
+    await db.savePurchaseWithItems(purchase, [mkItem('i1'), withPhoto], [{ id: 'ph', blob: new Blob(['x']) }])
+    await db.savePurchaseWithItems(purchase, [mkItem('i1')], [], ['i2'])
+    expect((await db.listItems()).map((i) => i.id)).toEqual(['i1'])
+    expect(await db.getImage('ph')).toBeUndefined()
+  })
+})

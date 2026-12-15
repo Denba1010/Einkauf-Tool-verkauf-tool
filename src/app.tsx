@@ -1,5 +1,5 @@
 import { useEffect } from 'preact/hooks'
-import { loaded, reload, sheet, stack, tab, toast, viewer } from './state'
+import { loaded, reload, requestPersistence, sheet, stack, tab, toast, viewer } from './state'
 import { TabBar } from './ui/TabBar'
 import { Overview } from './screens/Overview'
 import { Inventory } from './screens/Inventory'
@@ -33,6 +33,7 @@ function Current() {
 export function App() {
   useEffect(() => {
     reload()
+    requestPersistence()
   }, [])
   if (!loaded.value) return null
   return (

@@ -21,6 +21,7 @@ interface Line {
 
 /** Kosten der Artikel: manuell gesetzte bleiben, der Rest wird gleichmäßig verteilt. */
 export function lineCosts(lines: { cost: string; manual: boolean }[], totalCents: number): number[] {
+  if (lines.length === 1) return [totalCents]
   const manualSum = lines.reduce((s, l) => s + (l.manual ? inputToCents(l.cost) ?? 0 : 0), 0)
   const autos = splitCost(Math.max(0, totalCents - manualSum), lines.filter((l) => !l.manual).length)
   let k = 0
@@ -73,13 +74,17 @@ export function PurchaseForm(props: {
   const total = (itemsCents ?? 0) + shipCents
   const costs = useMemo(() => lineCosts(lines, total), [lines, total])
   const costSum = costs.reduce((a, b) => a + b, 0)
-  const valid = itemsCents != null && lines.length > 0 && lines.every((l) => l.name.trim())
+  const valid = itemsCents != null && lines.length > 0 && lines.every((l) => l.name.trim()) && /^\d{4}-\d{2}-\d{2}$/.test(date) && costSum === total
   const imageUrls = useMemo(() => newImages.map((b) => URL.createObjectURL(b)), [newImages])
   useEffect(() => () => imageUrls.forEach(URL.revokeObjectURL), [imageUrls])
 
   const setLine = (i: number, patch: Partial<Line>) => setLines(lines.map((l, k) => (k === i ? { ...l, ...patch } : l)))
   const addLine = () => setLines([...lines.map((l) => (edit ? l : { ...l })), { name: '', category: lines[0]?.category ?? cats[0], size: '', cost: '', manual: false }])
-  const removeLine = (i: number) => setLines(lines.filter((_, k) => k !== i))
+  const removeLine = (i: number) => {
+    const old = editItems.find((it) => it.id === lines[i].id)
+    if (old?.sale && !confirm(`„${old.name}“ wurde schon verkauft. Beim Sichern wird der Verkauf mit gelöscht. Trotzdem entfernen?`)) return
+    setLines(lines.filter((_, k) => k !== i))
+  }
   const resetSplit = () => setLines(lines.map((l) => ({ ...l, manual: false, cost: '' })))
   const addImage = async () => {
     const f = await pickFile('image/*')
@@ -104,8 +109,8 @@ export function PurchaseForm(props: {
         sale: old?.sale ?? null, imageIds: old?.imageIds ?? [], createdAt: old?.createdAt ?? now + k,
       }
     })
-    for (const old of editItems) if (!lines.some((l) => l.id === old.id)) await db.deleteItem(old.id)
-    await db.savePurchaseWithItems(purchase, its, imgs)
+    const removed = editItems.filter((old) => !lines.some((l) => l.id === old.id)).map((i) => i.id)
+    await db.savePurchaseWithItems(purchase, its, imgs, removed)
     await reload()
     showToast(edit ? 'Einkauf aktualisiert' : `${its.length} Artikel gespeichert`)
     props.onDone ? props.onDone() : pop()
@@ -155,9 +160,9 @@ export function PurchaseForm(props: {
           ) : null}
         </Group>
       ))}
-      {lines.length > 1 && costSum !== total && (
+      {costSum !== total && (
         <div class="warn" style={{ margin: '-18px 0 18px' }}>
-          Summe der Anteile ({formatEuro(costSum)}) passt nicht zum Gesamtbetrag. <button class="navbtn" style={{ minHeight: 0, padding: 0, fontSize: 13 }} onClick={resetSplit}>Gleichmäßig verteilen</button>
+          Summe der Anteile ({formatEuro(costSum)}) passt nicht zum Gesamtbetrag – so kann nicht gesichert werden. <button class="navbtn" style={{ minHeight: 0, padding: 0, fontSize: 13 }} onClick={resetSplit}>Gleichmäßig verteilen</button>
         </div>
       )}
       <div class="pad" style={{ marginBottom: 24 }}>

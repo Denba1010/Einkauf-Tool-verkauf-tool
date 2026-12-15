@@ -138,23 +138,42 @@ export function Sheet(props: { title?: string; children: ComponentChildren }) {
   )
 }
 
-/** Datei teilen (iPhone: „In Dateien sichern“) oder herunterladen. */
-export async function saveFile(blob: Blob, name: string) {
+/**
+ * Datei teilen (iPhone: „In Dateien sichern“). Gibt true zurück, wenn die Datei
+ * sicher gespeichert wurde – nur dann darf z. B. das Backup-Datum gesetzt werden.
+ */
+export async function saveFile(blob: Blob, name: string): Promise<boolean> {
   const file = new File([blob], name, { type: blob.type || 'application/zip' })
+  const share = () => navigator.share({ files: [file] }).then(() => true)
   if (navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file] })
-      return true
+      return await share()
     } catch (e) {
-      if ((e as Error).name === 'AbortError') return false
+      const err = (e as Error).name
+      if (err === 'AbortError') return false
+      if (err === 'NotAllowedError') {
+        // Das Erstellen hat zu lange gedauert – iOS verlangt einen neuen Tipp zum Teilen.
+        return new Promise<boolean>((resolve) => {
+          const done = (ok: boolean) => { sheet.value = null; resolve(ok) }
+          sheet.value = (
+            <Sheet title="Datei ist bereit">
+              <div class="pad stack-gap">
+                <button class="btn" onClick={() => share().then(done, () => done(false))}>{name} sichern</button>
+                <button class="btn secondary" onClick={() => done(false)}>Abbrechen</button>
+              </div>
+            </Sheet>
+          )
+        })
+      }
     }
   }
   const a = document.createElement('a')
   a.href = URL.createObjectURL(file)
   a.download = name
   a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000)
-  return true
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
+  await new Promise((r) => setTimeout(r, 800))
+  return confirm(`Wurde „${name}“ gespeichert?`)
 }
 
 export function pickFile(accept: string): Promise<File | null> {
@@ -162,7 +181,18 @@ export function pickFile(accept: string): Promise<File | null> {
     const input = document.createElement('input')
     input.type = 'file'
     input.accept = accept
-    input.onchange = () => resolve(input.files?.[0] ?? null)
+    let settled = false
+    const finish = (f: File | null) => {
+      if (settled) return
+      settled = true
+      window.removeEventListener('focus', onFocus)
+      resolve(f)
+    }
+    // Fallback für Browser ohne „cancel“-Ereignis: nach Rückkehr ins Fenster ohne Datei abbrechen.
+    const onFocus = () => setTimeout(() => finish(input.files?.[0] ?? null), 1000)
+    input.onchange = () => finish(input.files?.[0] ?? null)
+    input.addEventListener('cancel', () => finish(null))
+    window.addEventListener('focus', onFocus)
     input.click()
   })
 }

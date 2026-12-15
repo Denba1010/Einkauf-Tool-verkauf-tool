@@ -30,10 +30,15 @@ export function openDb(): Promise<IDBPDatabase<Schema>> {
   return dbp
 }
 
-export async function savePurchaseWithItems(p: Purchase, items: Item[], images: { id: string; blob: Blob }[]) {
+export async function savePurchaseWithItems(
+  p: Purchase, items: Item[], images: { id: string; blob: Blob }[], deleteItemIds: string[] = [],
+) {
   const d = await openDb()
+  const removed = (await Promise.all(deleteItemIds.map((id) => d.get('items', id)))).filter((i): i is Item => !!i)
   const tx = d.transaction(['purchases', 'items', 'images'], 'readwrite')
   await Promise.all([
+    ...removed.map((i) => tx.objectStore('items').delete(i.id)),
+    ...removed.flatMap((i) => i.imageIds).map((id) => tx.objectStore('images').delete(id)),
     tx.objectStore('purchases').put(p),
     ...items.map((i) => tx.objectStore('items').put(i)),
     ...images.map((i) => tx.objectStore('images').put(i)),

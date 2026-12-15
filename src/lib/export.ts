@@ -32,7 +32,7 @@ export function buildTaxCsv(purchases: Purchase[], items: Item[], year: number, 
     })
   }
   for (const i of items) {
-    if (!i.sale || !i.sale.date.startsWith(y)) continue
+    if (!i.sale || i.status === 'retoure' || !i.sale.date.startsWith(y)) continue
     const s = i.sale
     rows.push({
       date: s.date,

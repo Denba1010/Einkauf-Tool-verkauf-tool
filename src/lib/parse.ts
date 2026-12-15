@@ -31,7 +31,8 @@ function readAmount(s: string | undefined): Amount | null {
   const cents = parseEuro(raw)
   if (cents == null) return null
   const digits = raw.replace(/\D/g, '')
-  if (raw.includes(',') || digits.length < 3) return { options: [cents], ambiguous: false }
+  // Komma oder Tausenderpunkt („1.299 €“) machen den Betrag eindeutig.
+  if (raw.includes(',') || /^\d{1,3}(\.\d{3})+$/.test(raw) || digits.length < 3) return { options: [cents], ambiguous: false }
   const asCents = parseInt(digits, 10)
   // Ab 4 Ziffern ohne Komma ist ein verschlucktes Komma wahrscheinlicher als ein Preis über 1.000 €.
   return { options: digits.length >= 4 ? [asCents, cents] : [cents, asCents], ambiguous: true }
@@ -44,7 +45,9 @@ export function normalizeOrderId(s: string): string {
 function findOrderId(line: string): string {
   // Nur Teile mit echter Ziffer zählen – sonst wird z. B. das Kopier-Symbol („|“, „l“) zur 1.
   const rest = line.replace(/^.*?(Bestell-ID|Bestellnummer)/i, '')
-  const id = rest.split(/\s+/).filter((t) => /\d/.test(t)).map(normalizeOrderId).join('')
+  const tokens = rest.split(/\s+/).filter((t) => /\d/.test(t))
+  if (tokens.length) tokens[tokens.length - 1] = tokens[tokens.length - 1].replace(/[lI|]+\W*$/, '')
+  const id = tokens.map(normalizeOrderId).join('')
   return id.length >= 15 && id.length <= 20 ? id : ''
 }
 
@@ -74,8 +77,14 @@ function reconcile(items: Amount | null, ship: Amount | null, total: Amount | nu
   const check: CheckField[] = []
   const pick = (a: Amount | null) => a?.options[0] ?? null
   if (items && ship && total) {
-    for (const i of items.options) for (const s of ship.options) for (const t of total.options) {
-      if (i + s === t) return { itemsCents: i, shippingCents: s, totalCents: t, check }
+    const hits: [number, number, number][] = []
+    for (const i of items.options) for (const s of ship.options) for (const t of total.options) if (i + s === t) hits.push([i, s, t])
+    if (hits.length > 0) {
+      // Mehrere passende Deutungen (z. B. bei 0 € Versand): die abweichenden Felder zur Prüfung markieren.
+      const fields: CheckField[] = ['itemsCents', 'shippingCents', 'totalCents']
+      fields.forEach((f, k) => new Set(hits.map((h) => h[k])).size > 1 && check.push(f))
+      const [i, s, t] = hits[0]
+      return { itemsCents: i, shippingCents: s, totalCents: t, check }
     }
   }
   let itemsCents = pick(items)

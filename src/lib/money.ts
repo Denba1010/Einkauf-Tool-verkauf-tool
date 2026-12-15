@@ -18,8 +18,12 @@ export function formatEuro(cents: number): string {
 
 /** Wandelt eine Benutzereingabe ("12,5") in Cent um; leer → null. */
 export function inputToCents(v: string): number | null {
-  if (!v.trim()) return null
-  return parseEuro(v.replace(/\s/g, ''))
+  const s = v.replace(/[\s€]/g, '')
+  if (!s) return null
+  if (s.includes(',')) return /,\d{3,}$/.test(s) ? null : parseEuro(s)
+  // Englische Tastatur: „12.50“ ist ein Dezimalpunkt, „1.250“ ein Tausenderpunkt.
+  if (/^\d+\.\d{1,2}$/.test(s)) return parseEuro(s.replace('.', ','))
+  return parseEuro(s)
 }
 
 export function centsToInput(c: number | null | undefined): string {

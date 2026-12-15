@@ -19,6 +19,11 @@ export async function reload() {
   loaded.value = true
 }
 
+/** Bittet den Browser, die Daten nicht automatisch zu löschen (wichtig, da sie nur auf dem Gerät liegen). */
+export function requestPersistence() {
+  navigator.storage?.persist?.().catch(() => {})
+}
+
 // ---------- Navigation ----------
 export type Tab = 'overview' | 'inventory' | 'sales' | 'more'
 export type Route =

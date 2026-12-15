@@ -14,7 +14,7 @@ export function monthlySummary(purchases: Purchase[], items: Item[], year: numbe
   const m: MonthSummary[] = Array.from({ length: 12 }, (_, month) => ({ month, spentCents: 0, revenueCents: 0, profitCents: 0 }))
   for (const p of purchases) if (yearOf(p.date) === year) m[monthOf(p.date)].spentCents += p.totalCents
   for (const i of items) {
-    if (!i.sale || yearOf(i.sale.date) !== year) continue
+    if (!i.sale || i.status === 'retoure' || yearOf(i.sale.date) !== year) continue
     const net = i.sale.priceCents - i.sale.costsCents
     const row = m[monthOf(i.sale.date)]
     row.revenueCents += net

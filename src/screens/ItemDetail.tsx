@@ -20,8 +20,9 @@ function SellSheet({ item }: { item: Item }) {
   const p = inputToCents(price)
   const c = inputToCents(costs) ?? 0
   const profit = p == null ? null : p - c - item.costCents
+  const okDate = /^\d{4}-\d{2}-\d{2}$/.test(date)
   const submit = async () => {
-    if (p == null) return
+    if (p == null || !okDate) return
     await save({ ...item, status: 'verkauft', statusDate: date, sale: { priceCents: p, costsCents: c, date, platform: platform.trim() || 'Vinted' } })
     sheet.value = null
     showToast('Als verkauft gespeichert')
@@ -38,7 +39,7 @@ function SellSheet({ item }: { item: Item }) {
         <Row title="Einkaufspreis" value={formatEuro(item.costCents)} />
         <Row title={<b>Gewinn</b>} value={profit == null ? '–' : <b class={profit >= 0 ? 'pos' : 'neg'}>{formatEuro(profit)}</b>} />
       </Group>
-      <div class="pad"><button class="btn" disabled={p == null} onClick={submit}>Verkauf sichern</button></div>
+      <div class="pad"><button class="btn" disabled={p == null || !okDate} onClick={submit}>Verkauf sichern</button></div>
     </Sheet>
   )
 }
@@ -51,6 +52,7 @@ export function ItemDetail({ id }: { id: string }) {
   const update = (patch: Partial<Item>) => save({ ...item, ...patch })
   const setStatus = (s: Status) => {
     if (s === 'verkauft') return (sheet.value = <SellSheet item={item} />)
+    if (item.sale && s !== 'retoure' && !confirm(`Der Verkauf (${formatEuro(item.sale.priceCents)}) wird entfernt. Fortfahren?`)) return
     update({ status: s, statusDate: today(), sale: s === 'retoure' ? item.sale : null })
   }
   const addPhoto = async () => {
@@ -99,6 +101,7 @@ export function ItemDetail({ id }: { id: string }) {
 
       {item.sale ? (
         <Group header="Verkauf">
+          {item.status === 'retoure' && <Row title="Retoure" sub="Zählt nicht als Einnahme und nicht im Steuer-Export." />}
           <Row title="Verkauft am" value={`${formatDate(item.sale.date)} · ${item.sale.platform}`} />
           <Row title="Verkaufspreis" value={formatEuro(item.sale.priceCents)} />
           <Row title="Kosten" value={formatEuro(item.sale.costsCents)} />

@@ -1,7 +1,7 @@
 # Einkauf-/Verkauf-Tool – Design
 
 ## Zweck
-Deniz kauft Ware (Hoodies, Sneaker, …) überwiegend über TikTok-Shop-Live-Auktionen
+Der Nutzer kauft Ware (Hoodies, Sneaker, …) überwiegend über TikTok-Shop-Live-Auktionen
 und verkauft sie über Vinted weiter. Die App erfasst Einkäufe (per Screenshot),
 den Bestand und Verkäufe, rechnet Gewinn pro Artikel und Monat und liefert einen
 Export für die Steuer (EÜR / Steuerberater). Nur eine Person nutzt die App, auf dem iPhone.
@@ -41,7 +41,7 @@ Export für die Steuer (EÜR / Steuerberater). Nur eine Person nutzt die App, au
   sind von Safaris 7-Tage-Löschregel ausgenommen; trotzdem regelmäßiges Backup empfohlen
   (App erinnert, wenn letztes Backup > 30 Tage alt).
 - Hosting der App über GitHub Pages. Das Repo ist privat; Pages für private Repos braucht
-  GitHub Pro. Ohne Pro: Repo öffentlich machen (enthält nur Code, keine Daten).
+  GitHub Pro. Entscheidung: Repo öffentlich (enthält nur Code, keine Daten).
 - Texterkennung auf dem Gerät (Tesseract.js, Sprache Deutsch+Englisch), keine externen Dienste.
 - Sprache der Oberfläche: Deutsch. Währung: Euro.
 

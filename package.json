@@ -20,6 +20,7 @@
     "@preact/preset-vite": "^2.10.6",
     "@tesseract.js-data/deu": "^1.0.0",
     "@tesseract.js-data/eng": "^1.0.0",
+    "@types/node": "^26.6.12",
     "fake-indexeddb": "^6.2.9",
     "typescript": "^7.0.2",
     "vite": "^6.4.6",

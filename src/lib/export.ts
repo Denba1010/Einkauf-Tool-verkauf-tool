@@ -80,7 +80,7 @@ export async function restoreBackup(file: Blob): Promise<void> {
     if (json.version !== 1 || !Array.isArray(json.purchases) || !Array.isArray(json.items)) throw new Error()
     const images = []
     for (const img of json.images as { id: string; type: string }[]) {
-      const bytes = await zip.file(`images/${img.id}`)?.async('uint8array')
+      const bytes = await zip.file(`images/${img.id}`)?.async('arraybuffer')
       if (bytes) images.push({ id: img.id, blob: new Blob([bytes], { type: img.type }) })
     }
     data = { ...json, images }

@@ -1,3 +1,5 @@
 import { render } from 'preact'
+import { App } from './app'
+import './styles/ios.css'
 
-render(<div>Einkauf & Verkauf</div>, document.getElementById('app')!)
+render(<App />, document.getElementById('app')!)

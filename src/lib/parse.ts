@@ -42,7 +42,9 @@ export function normalizeOrderId(s: string): string {
 }
 
 function findOrderId(line: string): string {
-  const id = normalizeOrderId(line.replace(/^.*?(Bestell-ID|Bestellnummer)/i, ''))
+  // Nur Teile mit echter Ziffer zählen – sonst wird z. B. das Kopier-Symbol („|“, „l“) zur 1.
+  const rest = line.replace(/^.*?(Bestell-ID|Bestellnummer)/i, '')
+  const id = rest.split(/\s+/).filter((t) => /\d/.test(t)).map(normalizeOrderId).join('')
   return id.length >= 15 && id.length <= 20 ? id : ''
 }
 

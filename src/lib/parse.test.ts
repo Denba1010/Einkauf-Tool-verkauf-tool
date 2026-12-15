@@ -58,3 +58,12 @@ describe('normalizeOrderId', () => {
 it('liefert leere Liste bei unbekanntem Text', () => {
   expect(parseScreenshotText('nur rauschen')).toEqual([])
 })
+
+describe('Kopier-Symbol neben der Bestell-ID', () => {
+  it('wird nicht als Ziffer gelesen', () => {
+    const [d] = parseScreenshotText('Einzelheiten des Auftrags\nShop >\nA\n35 € x1\nTotal 35 €\nBestell-ID 577008420880751316 |')
+    expect(d.orderId).toBe('577008420880751316')
+    const [e] = parseScreenshotText('Einzelheiten des Auftrags\nShop >\nA\n35 € x1\nTotal 35 €\nBestell-ID 577008420880751316 (l')
+    expect(e.orderId).toBe('577008420880751316')
+  })
+})
